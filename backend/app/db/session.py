@@ -47,7 +47,10 @@ def ensure_schema_initialized(bind=None) -> None:
     with _schema_lock:
         if _schema_initialized:
             return
+        from sqlalchemy import select
         from app import models  # noqa: F401 - register all ORM models on Base.metadata
+        from app.core.security import hash_password
+        from app.models.user import User
         from app.services.detection import seed_detection_rules
 
         target_bind = bind or engine
@@ -55,6 +58,28 @@ def ensure_schema_initialized(bind=None) -> None:
         tmp_session = Session(bind=target_bind)
         try:
             seed_detection_rules(tmp_session)
+            admin_pw = (settings.SEED_ADMIN_PASSWORD or "").strip()
+            admin_email = (settings.SEED_ADMIN_EMAIL or "").strip().lower()
+            if (
+                admin_email
+                and admin_pw
+                and len(admin_pw) >= 8
+                and "CHANGE_ME" not in admin_pw
+            ):
+                existing_admin = tmp_session.scalar(
+                    select(User).where(User.email == admin_email)
+                )
+                if existing_admin is None:
+                    tmp_session.add(
+                        User(
+                            email=admin_email,
+                            full_name="APIShield Administrator",
+                            hashed_password=hash_password(admin_pw),
+                            role="admin",
+                            is_active=True,
+                        )
+                    )
+                    tmp_session.commit()
         finally:
             tmp_session.close()
         _schema_initialized = True
