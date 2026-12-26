@@ -23,7 +23,9 @@ from app.api.routes import (
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging_config import configure_logging, get_audit_logger
+from app.db.base import Base
 from app.db.session import SessionLocal
+from app import models  # noqa: F401 - register ORM metadata for table auto-creation
 from app.middleware.prevention import PreventionMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.middleware.traffic_monitor import TrafficMonitoringMiddleware
@@ -36,10 +38,12 @@ audit_logger = get_audit_logger()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Synchronize API inventory and seed the 10 OWASP detection rules on startup."""
+    """Ensure tables exist, sync API inventory, and seed the 10 OWASP rules on startup."""
     session_factory = getattr(app.state, "session_factory", SessionLocal)
     db = session_factory()
     try:
+        # Idempotently create missing tables on fresh cloud databases (e.g. Neon/Vercel).
+        Base.metadata.create_all(bind=db.get_bind())
         inv_stats = sync_documented_endpoints(app, db)
         rule_stats = seed_detection_rules(db)
         audit_logger.info(

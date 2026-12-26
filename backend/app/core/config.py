@@ -29,6 +29,7 @@ class Settings(BaseSettings):
         default="postgresql+pg8000://postgres:postgres@localhost:5432/apishield_db",
         description="SQLAlchemy database URL for PostgreSQL (apishield_db).",
     )
+    POSTGRES_URL: str = ""
 
     SECRET_KEY: str = Field(
         default="CHANGE_ME_IN_ENV_MINIMUM_32_CHARACTERS_LONG",
@@ -52,9 +53,18 @@ class Settings(BaseSettings):
     @classmethod
     def normalize_database_url(cls, value: str) -> str:
         """Accept postgres:// or postgresql:// URLs from cloud providers (Neon, Render, etc.)."""
+        import os
         import sys
 
         cleaned = value.strip()
+        # Support Vercel Marketplace Postgres/Neon env vars if DATABASE_URL wasn't explicitly set.
+        if "localhost:5432/apishield_db" in cleaned:
+            for alt_key in ("POSTGRES_URL", "POSTGRES_URL_NON_POOLING", "DATABASE_URL_UNPOOLED"):
+                alt_val = os.environ.get(alt_key, "").strip()
+                if alt_val:
+                    cleaned = alt_val
+                    break
+
         driver = "postgresql+pg8000://" if sys.platform == "win32" else "postgresql+psycopg://"
         if cleaned.startswith("postgres://"):
             return cleaned.replace("postgres://", driver, 1)
