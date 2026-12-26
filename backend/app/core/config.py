@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import List
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -49,17 +49,20 @@ class Settings(BaseSettings):
     SEED_USER_EMAIL: str = "analyst@apishield.example.com"
     SEED_USER_PASSWORD: str = ""
 
-    @field_validator("DATABASE_URL")
-    @classmethod
-    def normalize_database_url(cls, value: str) -> str:
-        """Accept postgres:// or postgresql:// URLs from cloud providers (Neon, Render, etc.)."""
+    @model_validator(mode="after")
+    def resolve_and_normalize_database_url(self) -> "Settings":
+        """Pick up cloud Postgres env vars (even when DATABASE_URL is defaulted) and normalize driver."""
         import os
         import sys
 
-        cleaned = value.strip()
-        # Support Vercel Marketplace Postgres/Neon env vars if DATABASE_URL wasn't explicitly set.
-        if "localhost:5432/apishield_db" in cleaned:
-            for alt_key in ("POSTGRES_URL", "POSTGRES_URL_NON_POOLING", "DATABASE_URL_UNPOOLED"):
+        cleaned = (self.DATABASE_URL or "").strip()
+        if not cleaned or "localhost:5432/apishield_db" in cleaned:
+            for alt_key in (
+                "POSTGRES_URL",
+                "POSTGRES_PRISMA_URL",
+                "POSTGRES_URL_NON_POOLING",
+                "DATABASE_URL_UNPOOLED",
+            ):
                 alt_val = os.environ.get(alt_key, "").strip()
                 if alt_val:
                     cleaned = alt_val
@@ -67,10 +70,12 @@ class Settings(BaseSettings):
 
         driver = "postgresql+pg8000://" if sys.platform == "win32" else "postgresql+psycopg://"
         if cleaned.startswith("postgres://"):
-            return cleaned.replace("postgres://", driver, 1)
-        if cleaned.startswith("postgresql://"):
-            return cleaned.replace("postgresql://", driver, 1)
-        return cleaned
+            cleaned = cleaned.replace("postgres://", driver, 1)
+        elif cleaned.startswith("postgresql://"):
+            cleaned = cleaned.replace("postgresql://", driver, 1)
+
+        self.DATABASE_URL = cleaned
+        return self
 
     @field_validator("JWT_ALGORITHM")
     @classmethod

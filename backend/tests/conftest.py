@@ -77,7 +77,7 @@ def client(db_session, monkeypatch):
     # Ensure /health probes the in-memory test DB cleanly.
     import app.api.routes.health as health_module
 
-    monkeypatch.setattr(health_module, "check_database_connection", lambda: True)
+    monkeypatch.setattr(health_module, "check_database_connection_detail", lambda: (True, None))
 
     with TestClient(app) as test_client:
         yield test_client

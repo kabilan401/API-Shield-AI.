@@ -16,6 +16,8 @@ class RootResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     database: str
+    db_mode: str = "configured"
+    db_error_type: str | None = None
     timestamp: datetime
 
 
