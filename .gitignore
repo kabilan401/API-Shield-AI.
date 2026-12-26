@@ -36,3 +36,8 @@ Thumbs.db
 backups/
 *.bak
 .snapshots/
+.vercel/
+.env.local
+
+.vercel
+.env*
