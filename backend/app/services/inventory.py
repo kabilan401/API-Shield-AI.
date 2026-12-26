@@ -50,8 +50,8 @@ def normalize_inventory_path(raw_path: str) -> str:
     return ("/" + "/".join(segments))[:512]
 
 
-def _iter_api_routes(app: FastAPI) -> List[Any]:
-    """Yield FastAPI API route objects across both flattened and _IncludedRouter layouts."""
+def _iter_api_routes(app: Any) -> List[Any]:
+    """Yield FastAPI API route objects across flattened, _IncludedRouter, and Mount layouts."""
     discovered: List[Any] = []
     seen: set[tuple[str, tuple[str, ...]]] = set()
 
@@ -71,17 +71,19 @@ def _iter_api_routes(app: FastAPI) -> List[Any]:
             seen.add(key)
             discovered.append(candidate)
 
-    for route in app.routes:
-        if isinstance(route, APIRoute):
-            _add_candidate(route)
-        elif hasattr(route, "effective_candidates"):
-            for candidate in route.effective_candidates():
-                _add_candidate(candidate)
-        elif hasattr(route, "routes"):
-            for nested in route.routes:
-                if isinstance(nested, APIRoute):
-                    _add_candidate(nested)
+    def _walk(routes: Any) -> None:
+        for route in routes or ():
+            if isinstance(route, APIRoute):
+                _add_candidate(route)
+            elif hasattr(route, "effective_candidates"):
+                for candidate in route.effective_candidates():
+                    _add_candidate(candidate)
+            elif hasattr(route, "routes"):
+                _walk(route.routes)
+            elif hasattr(route, "app") and hasattr(route.app, "routes"):
+                _walk(route.app.routes)
 
+    _walk(getattr(app, "routes", ()))
     return discovered
 
 

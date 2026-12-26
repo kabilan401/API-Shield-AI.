@@ -1,0 +1,16 @@
+.git
+.venv
+venv
+node_modules
+dist
+build
+backups
+.snapshots
+__pycache__
+*.pyc
+*.db
+*.sqlite
+backend/.env
+.env
+.env.*
+!.env.example
