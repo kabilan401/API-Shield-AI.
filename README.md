@@ -48,6 +48,8 @@
 
 ## Phase 2 Quick Start (Windows PowerShell)
 
+> **Note:** GitHub Pages only renders static files (such as this `README.md`) and cannot run the FastAPI backend or PostgreSQL database. To view the live React SOC dashboard locally, run `.\start_apishield.ps1` and open `http://localhost:5173`. To host publicly, deploy `backend/` + PostgreSQL on a container host (Render/Railway) and `frontend/` on Vercel/Netlify with `VITE_API_BASE_URL` set to your backend URL.
+
 ### 1. Install PostgreSQL (if not yet installed)
 ```powershell
 winget install PostgreSQL.PostgreSQL.17
@@ -90,7 +92,8 @@ Open Swagger UI at `http://127.0.0.1:8000/docs`.
 ..\.venv\Scripts\pytest.exe -v
 ```
 
-## Phase 2 Endpoints
+## API Endpoints (Phases 1–6)
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | `GET` | `/` | Public | Service metadata (Phase 1) |
