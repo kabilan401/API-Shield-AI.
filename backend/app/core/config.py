@@ -48,6 +48,20 @@ class Settings(BaseSettings):
     SEED_USER_EMAIL: str = "analyst@apishield.example.com"
     SEED_USER_PASSWORD: str = ""
 
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        """Accept postgres:// or postgresql:// URLs from cloud providers (Neon, Render, etc.)."""
+        import sys
+
+        cleaned = value.strip()
+        driver = "postgresql+pg8000://" if sys.platform == "win32" else "postgresql+psycopg://"
+        if cleaned.startswith("postgres://"):
+            return cleaned.replace("postgres://", driver, 1)
+        if cleaned.startswith("postgresql://"):
+            return cleaned.replace("postgresql://", driver, 1)
+        return cleaned
+
     @field_validator("JWT_ALGORITHM")
     @classmethod
     def validate_algorithm(cls, value: str) -> str:

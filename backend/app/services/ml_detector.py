@@ -465,7 +465,11 @@ def train_and_save_model(
     random_state: int = 42,
 ) -> Dict[str, Any]:
     """Train, evaluate, persist, and cache the Isolation Forest anomaly detector."""
-    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    writable = True
+    try:
+        ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        writable = False
     X_train, X_val, y_val = generate_datasets(random_state=random_state)
 
     if include_db_traffic and db is not None:
@@ -473,7 +477,11 @@ def train_and_save_model(
         if db_samples:
             X_train = np.vstack([X_train, _clip_features(np.asarray(db_samples, dtype=float))])
 
-    _save_dataset_csv(X_train, X_val, y_val)
+    if writable:
+        try:
+            _save_dataset_csv(X_train, X_val, y_val)
+        except OSError:
+            pass
 
     if SKLEARN_AVAILABLE:
         scaler = _SklearnStandardScaler()
@@ -528,8 +536,15 @@ def train_and_save_model(
     }
 
     artifact = {"scaler": scaler, "model": model, "metadata": metadata}
-    joblib.dump(artifact, MODEL_PATH)
-    METADATA_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    try:
+        joblib.dump(artifact, MODEL_PATH)
+        METADATA_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    except OSError as exc:
+        # Serverless platforms (e.g. Vercel) mount app code read-only; keep model in memory cache.
+        audit_logger.warning(
+            "Model artifacts kept in memory (filesystem not writable)",
+            extra={"event_data": {"error_type": type(exc).__name__}},
+        )
 
     _MODEL_CACHE.clear()
     _MODEL_CACHE["artifact"] = artifact
