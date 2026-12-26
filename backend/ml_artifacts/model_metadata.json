@@ -1,0 +1,76 @@
+{
+  "model_name": "IsolationForest",
+  "model_version": "1.0.0",
+  "backend_engine": "numpy-isolation-forest",
+  "sklearn_available": false,
+  "sklearn_note": "scikit-learn unavailable (ImportError: DLL load failed while importing _argkmin: An Application Control policy has blocked this file.); using verified numpy Isolation Forest (Liu et al. 2008).",
+  "trained_at": "2026-12-25T06:15:14.671071+00:00",
+  "training_samples": 801,
+  "validation_samples": 320,
+  "contamination": 0.05,
+  "feature_names": [
+    "requests_per_minute",
+    "failed_auth_attempts",
+    "request_size_bytes",
+    "response_time_ms",
+    "error_rate",
+    "endpoint_access_frequency",
+    "unique_endpoints_ratio"
+  ],
+  "baseline_stats": {
+    "requests_per_minute": {
+      "mean": 7.936,
+      "std": 3.0072,
+      "min": 0.0,
+      "max": 25.0
+    },
+    "failed_auth_attempts": {
+      "mean": 0.1748,
+      "std": 0.4262,
+      "min": 0.0,
+      "max": 3.0
+    },
+    "request_size_bytes": {
+      "mean": 638.8062,
+      "std": 251.7192,
+      "min": 0.0,
+      "max": 1364.3596
+    },
+    "response_time_ms": {
+      "mean": 42.9963,
+      "std": 17.669,
+      "min": 1.0,
+      "max": 97.5932
+    },
+    "error_rate": {
+      "mean": 0.0499,
+      "std": 0.0429,
+      "min": 0.0,
+      "max": 0.3023
+    },
+    "endpoint_access_frequency": {
+      "mean": 4.0838,
+      "std": 2.8273,
+      "min": 0.0,
+      "max": 67.0
+    },
+    "unique_endpoints_ratio": {
+      "mean": 0.3543,
+      "std": 0.1163,
+      "min": 0.1504,
+      "max": 0.5493
+    }
+  },
+  "evaluation_metrics": {
+    "precision": 0.9677,
+    "recall": 1.0,
+    "f1_score": 0.9836,
+    "accuracy": 0.9875,
+    "roc_auc": 1.0,
+    "true_positives": 120,
+    "false_positives": 4,
+    "true_negatives": 196,
+    "false_negatives": 0
+  },
+  "disclaimer": "AI anomaly detection highlights statistically unusual traffic patterns and cannot independently detect every API vulnerability. Always combine it with deterministic security rules (API1-API10) and strict auth/authz controls."
+}

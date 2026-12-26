@@ -1,0 +1,388 @@
+{
+  "info": {
+    "name": "APIShield AI - Complete API Collection",
+    "description": "Organized Postman collection for testing all APIShield AI endpoints (Phases 1-8): Authentication, RBAC/BOLA, Traffic Monitoring, Inventory, OWASP API Top 10 Detection, AI Anomaly Detection (Isolation Forest), Risk Analysis, Automated Prevention, Incident Management, and Reports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "admin_email", "value": "admin@apishield.example.com" },
+    { "key": "admin_password", "value": "REPLACE_WITH_YOUR_SEED_ADMIN_PASSWORD" },
+    { "key": "access_token", "value": "" },
+    { "key": "resource_id", "value": "1" },
+    { "key": "endpoint_id", "value": "1" },
+    { "key": "incident_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Status",
+      "item": [
+        {
+          "name": "GET Service Info",
+          "request": { "method": "GET", "url": "{{base_url}}/" }
+        },
+        {
+          "name": "GET Health Check",
+          "request": { "method": "GET", "url": "{{base_url}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication & RBAC",
+      "item": [
+        {
+          "name": "POST Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo.user@apishield.example.com\",\n  \"full_name\": \"Demo User\",\n  \"password\": \"StrongPass123\"\n}"
+            },
+            "url": "{{base_url}}/auth/register"
+          }
+        },
+        {
+          "name": "POST Login (saves access_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('access_token', data.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "GET Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "GET List Users (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/auth/users"
+          }
+        },
+        {
+          "name": "GET Auth Security Events",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/auth/security-events?limit=25"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Protected Resources (BOLA Demo)",
+      "item": [
+        {
+          "name": "POST Create Resource",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Billing API\",\n  \"description\": \"Protected test resource\",\n  \"environment\": \"staging\",\n  \"sensitivity\": \"high\"\n}"
+            },
+            "url": "{{base_url}}/api/resources"
+          }
+        },
+        {
+          "name": "GET List My Resources",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/resources"
+          }
+        },
+        {
+          "name": "GET Single Resource (BOLA Check)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/resources/{{resource_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Traffic Monitoring & Inventory",
+      "item": [
+        {
+          "name": "GET Live API Traffic",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/traffic?limit=25&offset=0"
+          }
+        },
+        {
+          "name": "GET Traffic Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/traffic/summary?window_minutes=60"
+          }
+        },
+        {
+          "name": "GET API Inventory",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/inventory"
+          }
+        },
+        {
+          "name": "GET Inventory Endpoint Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/inventory/{{endpoint_id}}"
+          }
+        },
+        {
+          "name": "POST Sync Inventory (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/inventory/sync"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Threat Detection & Security Checks",
+      "item": [
+        {
+          "name": "GET Threats Log",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/threats?limit=25"
+          }
+        },
+        {
+          "name": "GET Threats Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/threats/summary?window_minutes=60"
+          }
+        },
+        {
+          "name": "GET Detection Rules (API1-API10)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/threats/rules"
+          }
+        },
+        {
+          "name": "POST Validate URL - SSRF Check (API7)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"http://169.254.169.254/latest/meta-data/\"\n}"
+            },
+            "url": "{{base_url}}/api/security-checks/validate-url"
+          }
+        },
+        {
+          "name": "POST Validate Upstream Payload (API10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"mock-payment-partner\",\n  \"payload\": {\n    \"status\": \"ok\",\n    \"message\": \"<script>alert(1)</script>\",\n    \"extra_flag\": true\n  }\n}"
+            },
+            "url": "{{base_url}}/api/security-checks/validate-upstream"
+          }
+        },
+        {
+          "name": "GET Config Audit (API8 Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/security-checks/config-audit"
+          }
+        },
+        {
+          "name": "POST Sensitive Flow Check (API6)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flow_name\": \"otp_request\",\n  \"reference_id\": \"demo-001\"\n}"
+            },
+            "url": "{{base_url}}/api/security-checks/sensitive-flow"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. AI Anomaly Detection (Isolation Forest)",
+      "item": [
+        {
+          "name": "GET Model Status & Evaluation Metrics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/ai/model-status"
+          }
+        },
+        {
+          "name": "POST Analyze Traffic (Manual Anomaly Snapshot)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_ip\": \"203.0.113.99\",\n  \"features\": {\n    \"requests_per_minute\": 180,\n    \"failed_auth_attempts\": 30,\n    \"request_size_bytes\": 185000,\n    \"response_time_ms\": 420,\n    \"error_rate\": 0.9,\n    \"endpoint_access_frequency\": 55,\n    \"unique_endpoints_ratio\": 0.92\n  }\n}"
+            },
+            "url": "{{base_url}}/api/ai/analyze"
+          }
+        },
+        {
+          "name": "GET Prediction History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/ai/predictions?limit=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Risk, Prevention, Incidents & Reports",
+      "item": [
+        {
+          "name": "GET Risk Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/risk/summary?window_minutes=60"
+          }
+        },
+        {
+          "name": "GET Assess Single IP Risk",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/risk/assess?source_ip=127.0.0.1&window_minutes=60"
+          }
+        },
+        {
+          "name": "GET Blocked IPs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/blocked-ips"
+          }
+        },
+        {
+          "name": "POST Block IP (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ip_address\": \"203.0.113.55\",\n  \"reason\": \"Simulated abuse test\",\n  \"duration_minutes\": 15\n}"
+            },
+            "url": "{{base_url}}/api/blocked-ips"
+          }
+        },
+        {
+          "name": "DELETE Unblock IP (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/blocked-ips/203.0.113.55"
+          }
+        },
+        {
+          "name": "GET Prevention Settings (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/prevention/settings"
+          }
+        },
+        {
+          "name": "GET Incidents",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/incidents"
+          }
+        },
+        {
+          "name": "PATCH Update Incident",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"resolved\",\n  \"resolution_notes\": \"Verified and contained during demo.\"\n}"
+            },
+            "url": "{{base_url}}/api/incidents/{{incident_id}}"
+          }
+        },
+        {
+          "name": "GET Consolidated Security Report",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/reports/summary?window_minutes=60"
+          }
+        }
+      ]
+    }
+  ]
+}
